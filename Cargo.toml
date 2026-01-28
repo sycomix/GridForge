@@ -1,0 +1,7 @@
+[workspace]
+members = [
+  "grid-proto",
+  "grid-controller",
+  "grid-node",
+  "grid-cli",
+]

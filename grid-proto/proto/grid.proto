@@ -1,0 +1,76 @@
+syntax = "proto3";
+
+package gridforge;
+
+import "google/protobuf/timestamp.proto";
+
+message NodeInfo {
+  string id = 1;
+  string os = 2;
+  string arch = 3;
+  uint32 cpu_cores = 4;
+  repeated string tags = 5;
+}
+
+message HeartbeatReq {
+  string node_id = 1;
+  google.protobuf.Timestamp time = 2;
+}
+
+message HeartbeatAck {
+  bool ok = 1;
+}
+
+message JobSpec {
+  string id = 1;
+  string command = 2; // binary path or command
+  repeated string args = 3;
+  map<string,string> env = 4;
+  repeated string req_tags = 5; // e.g., os=linux
+}
+
+message SubmitJobReq {
+  JobSpec spec = 1;
+}
+
+message SubmitJobResp {
+  string job_id = 1;
+}
+
+message JobStatusReq {
+  string job_id = 1;
+}
+
+message JobStatusResp {
+  string job_id = 1;
+  string state = 2; // Pending, Dispatched, Running, Completed, Failed
+  int32 exit_code = 3;
+}
+
+message JobAssignment {
+  JobSpec spec = 1;
+}
+
+message JobLog {
+  string job_id = 1;
+  string node_id = 2;
+  string stream = 3; // "stdout" or "stderr"
+  bytes data = 4;
+  google.protobuf.Timestamp time = 5;
+}
+
+message JobLogAck {
+  bool ok = 1;
+}
+
+service NodeService {
+  // Register returns a server-stream of JobAssignment for that node.
+  rpc Register (NodeInfo) returns (stream JobAssignment);
+  rpc Heartbeat (HeartbeatReq) returns (HeartbeatAck);
+}
+
+service JobService {
+  rpc SubmitJob (SubmitJobReq) returns (SubmitJobResp);
+  rpc GetJobStatus (JobStatusReq) returns (JobStatusResp);
+  rpc StreamJobLogs (stream JobLog) returns (JobLogAck);
+}
